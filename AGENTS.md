@@ -20,7 +20,7 @@ uv run langusta --version                             # smoke
 LANGUSTA_HOME=$(mktemp -d) uv run langusta init       # init into a throwaway home
 ```
 
-CI (`.github/workflows/ci.yml`) runs on **ubuntu-latest AND macos-latest** and executes, in order: `ruff check` → `lint_boundaries` → `pytest -v --tb=short` → `--version` smoke → end-to-end CLI walkthrough. All must pass on both OSes.
+The CI workflow in `.github/workflows/ci.yml` runs `ruff check`, `lint_boundaries`, `pytest -v --tb=short`, a version check and an end-to-end CLI walkthrough on **ubuntu-latest**. Run macOS checks locally on the Mac mini.
 
 ## The three invariants — do not break these
 
@@ -133,7 +133,7 @@ Migrations live in `src/langusta/db/migrations/NNN_description.sql` and are appl
 
 ## Platform support
 
-Linux (x86_64, arm64) and macOS are first-class and CI-tested. **Native Windows is not supported in v1** — run under WSL2. Issues tagged `platform: windows-native` are `wontfix` for v1 (ADR-0004). Do not add Windows-specific code paths outside `platform/windows.py`.
+Linux (x86_64, arm64) and macOS are fully supported. GitHub Actions tests Linux. Run macOS tests locally. **Native Windows is not supported in v1** — run under WSL2. Issues tagged `platform: windows-native` are `wontfix` for v1 (ADR-0004). Do not add Windows-specific code paths outside `platform/windows.py`.
 
 ## Where to look for context
 

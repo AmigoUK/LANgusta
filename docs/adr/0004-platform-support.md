@@ -60,13 +60,17 @@ The tipping consideration: "best effort" only rots into fiction if the Protocol 
 - macOS `arp -a` output format drifts between versions; budget real test time there since it's a first-class target.
 - WSL2 has documented sharp edges that will bite users: ICMP to host LAN requires mirrored networking mode (Win11 22H2+), mDNS across default NAT is historically flaky. **Document explicitly, early, on the install page.**
 
+### Test environment update (29 December 2026)
+
+GitHub Actions now runs the test suite on Ubuntu. Run the macOS checks locally on the Mac mini before release. Both platforms remain supported.
+
 ### Follow-up work
 
 - Write `platform/base.py` (Protocol) **before** any scanner or daemon code depends on platform-specific calls.
 - Windows stub: all capabilities raise `NotImplementedCapability("Windows native not supported in v1; use WSL2")` so failures are explicit, not silent.
 - `chmod 0600` on secrets files: guard with a `perm_model.enforce_private()` capability; warn loudly if the backend can't enforce (Win32 without ACL fallback).
 - README install section: two tabs — Linux/macOS one-liner via `uv`, and a WSL2 one-liner for Windows users. No native PowerShell instructions.
-- CI: GitHub Actions matrix with `ubuntu-latest` + `macos-latest`. No `windows-latest` runner in v1.
+- Run CI on `ubuntu-latest` and check macOS locally. No `windows-latest` runner in v1.
 - Triage policy in `CONTRIBUTING.md`: "Issues tagged `platform: windows-native` are `wontfix` for the v1 cycle. Reproduce in WSL2 or they're closed."
 
 ## Dissent / unresolved concerns

@@ -49,7 +49,7 @@ Violations fail CI. If you genuinely need to cross a boundary, open an ADR revis
 ## Commit / PR discipline
 
 - Small, focused commits per logical change. Conventional commit subjects (`docs:`, `feat:`, `fix:`, `test:`, `chore:`).
-- Every PR must pass `ruff check`, `python -m scripts.lint_boundaries`, and `pytest` on Linux and macOS (CI enforces).
+- Every PR must pass `ruff check`, `python -m scripts.lint_boundaries`, and `pytest` on Linux in GitHub Actions. Run the same checks locally on macOS.
 - Every PR touching `src/langusta/db/migrations/` must add a new numbered file — never edit a shipped migration. Checksums are verified at runtime ([ADR-0005](docs/adr/0005-schema-migration-discipline.md)).
 
 ## Platform support
@@ -57,7 +57,7 @@ Violations fail CI. If you genuinely need to cross a boundary, open an ADR revis
 | Platform | Status |
 |---|---|
 | Linux (x86_64, arm64) | First-class, tested in CI |
-| macOS (arm64, x86_64) | First-class, tested in CI |
+| macOS (arm64, x86_64) | First-class, tested locally |
 | Windows native | **Not supported in v1.** Please use WSL2. Issues tagged `platform: windows-native` are `wontfix` for the v1 cycle. |
 
 See [ADR-0004](docs/adr/0004-platform-support.md) for the rationale and revisit trigger.
