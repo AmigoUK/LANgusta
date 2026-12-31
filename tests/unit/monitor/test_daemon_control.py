@@ -149,39 +149,22 @@ def test_stop_via_pid_file_refuses_when_cmdline_is_not_langusta(
 def test_stop_via_pid_file_sends_signal_to_live_process(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The helper must os.kill() the recorded PID.
+    """Signal the daemon once and clear its PID file once it exits."""
+    from langusta.monitor import daemon_control as dc
 
-    We can't easily test the full lifecycle in-process (orphan zombies
-    keep `os.kill(pid, 0)` succeeding until reaped), so assert on the
-    observable: `os.kill` was invoked with the recorded PID and signal.
-    """
-    calls: list[tuple[int, int]] = []
-    real_kill = os.kill
-
-    def _spy_kill(pid: int, sig: int) -> None:
-        calls.append((pid, sig))
-        if sig == 0:  # liveness probes still need real semantics
-            real_kill(pid, sig)
-        # Signal of actual termination is swallowed — we simulate death
-        # by mutating the return of `is_process_alive` via the PID file
-        # write/read path.
-
+    pid = os.getpid()
     path = tmp_path / "m.pid"
-    write_pid_file(path, os.getpid())    # seed with "live" PID
-    monkeypatch.setattr("langusta.monitor.daemon_control.os.kill", _spy_kill)
+    write_pid_file(path, pid)
+    calls: list[tuple[int, int]] = []
 
-    # Patch is_process_alive to flip to False on second call (post-signal).
-    state_box = {"alive_after_signal": False}
+    def _spy_kill(target: int, sig: int) -> None:
+        calls.append((target, sig))
 
-    def _fake_alive(pid: int) -> bool:
-        if pid == os.getpid() and state_box.get("_invoked"):
-            return state_box["alive_after_signal"]
-        state_box["_invoked"] = True
-        return True
-
-    monkeypatch.setattr(
-        "langusta.monitor.daemon_control.is_process_alive", _fake_alive,
-    )
+    # A pytest command line need not contain "langusta". Model a verified
+    # daemon that stays alive until it receives the requested signal.
+    monkeypatch.setattr(dc, "_looks_like_langusta_process", lambda target: target == pid)
+    monkeypatch.setattr(dc, "is_process_alive", lambda target: (target, signal.SIGTERM) not in calls)
+    monkeypatch.setattr(dc.os, "kill", _spy_kill)
 
     result = stop_via_pid_file(
         path, sig=signal.SIGTERM, timeout_seconds=1.0, poll_interval=0.05,
@@ -189,6 +172,6 @@ def test_stop_via_pid_file_sends_signal_to_live_process(
 
     # It sent SIGTERM to the recorded PID and, upon observing that the
     # process no longer responds, cleared the PID file.
-    assert (os.getpid(), signal.SIGTERM) in calls
+    assert calls == [(pid, signal.SIGTERM)]
     assert result.alive is False
     assert not path.exists()
